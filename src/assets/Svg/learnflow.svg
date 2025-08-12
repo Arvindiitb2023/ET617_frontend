@@ -1,0 +1,19 @@
+<!-- Learn Flow — Wordmark for dark sidebars (#212762 / #1A205B) -->
+<svg width="360" height="88" viewBox="0 0 360 88" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Learn Flow logo">
+  <defs>
+    <!-- Gradient echoes your sidebar colors -->
+    <linearGradient id="lf-grad" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A205B"/>
+      <stop offset="1" stop-color="#212762"/>
+    </linearGradient>
+  </defs>
+
+
+  <!-- Wordmark (designed for dark background) -->
+  <g transform="translate(0,26)">
+    <!-- white for high contrast on your dark sidebar -->
+    <text x="0"  y="22" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-weight="800" font-size="64" fill="#FFFFFF">Learn</text>
+    <!-- subtle accent close to Tailwind indigo-300 for pop on dark bg -->
+    <text x="200" y="22" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-weight="800" font-size="64" fill="#A5B4FC">Flow</text>
+  </g>
+</svg>

@@ -1,10 +1,9 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import React,{ useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet , useLocation } from 'react-router-dom';
 import "./App.css";
+import { trackRoute } from "./utils/clickstream";
 
 import Main_dash from './MAIN_HOME/DashBoard/Main_dash';
-
-// ✅ Point these to your actual files (fix paths as needed)
 import SignIn from './MAIN_HOME/login/SigninForm';
 import SignupForm from './MAIN_HOME/login/SignupForm';
 
@@ -13,6 +12,7 @@ import AllCourses from './MAIN_HOME/hompage/AllCourses';
 import UserProfile from './MAIN_HOME/hompage/Profile';
 import EnrolledCourses from './MAIN_HOME/hompage/EnrolledCourses';
 import CoursePlayer from './MAIN_HOME/hompage/CoursePlayer';
+import CertificateList from "./MAIN_HOME/hompage/Certificates";
 
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -23,12 +23,22 @@ const RequireAuth = () => {
   return token ? <Outlet /> : <Navigate to="/signin" replace />;
 };
 
+function RouteTracker() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    trackRoute(pathname + search);
+  }, [pathname, search]);
+  return null;
+}
+
 function App() {
   
 
   return (
     <div className="full">
+      
       <Router>
+        <RouteTracker />
         <Routes>
           {/* Auth */}
           <Route path="/" element={<Navigate to="/signin" replace />} />
@@ -43,6 +53,7 @@ function App() {
               <Route path="profile" element={<UserProfile />} />
               <Route path="/my-courses" element={<EnrolledCourses />} />
               <Route path="/course/:id" element={<CoursePlayer />} />
+              <Route path="/certificates" element={<CertificateList />} />
             </Route>
           </Route>
         </Routes>

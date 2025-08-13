@@ -5,6 +5,7 @@ import api from "../../axiosInstance";
 import Card from "./ui/Card";
 import Button from "./ui/Button";
 import { toast } from "react-toastify";
+import { track } from "../../utils/clickstream";
 
 const toYouTubeEmbed = (url = "") => {
   try {
@@ -16,13 +17,34 @@ const toYouTubeEmbed = (url = "") => {
       const id = url.split("youtu.be/")[1].split(/[?&]/)[0];
       return `https://www.youtube.com/embed/${id}`;
     }
-  } catch {}
+  } catch { }
   return null;
 };
 
-const VideoPlayer = ({ url, title }) => {
+const VideoPlayer = ({ url, title, videoId, courseId, moduleId }) => {
   const yt = toYouTubeEmbed(url);
+
+  // For HTML5 video tracking
+  const handlePlay = () => {
+    track("video_play", { course: courseId, module: moduleId, video: videoId });
+  };
+  const handlePause = () => {
+    track("video_pause", { course: courseId, module: moduleId, video: videoId });
+  };
+  const handleTimeUpdate = (e) => {
+    const vid = e.target;
+    const progress = vid.currentTime / vid.duration;
+    track("video_progress", {
+      course: courseId,
+      module: moduleId,
+      video: videoId,
+      meta: { currentTime: vid.currentTime, duration: vid.duration, progress }
+    });
+  };
+
   if (yt) {
+    // For YouTube embed, we can at least track load as play start
+    track("video_play", { course: courseId, module: moduleId, video: videoId, meta: { provider: "youtube" } });
     return (
       <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
         <iframe
@@ -41,10 +63,12 @@ const VideoPlayer = ({ url, title }) => {
       src={url}
       className="w-full rounded-lg border border-gray-200"
       style={{ maxHeight: 520 }}
+      onPlay={handlePlay}
+      onPause={handlePause}
+      onTimeUpdate={handleTimeUpdate}
     />
   );
 };
-
 const QuizBlock = ({ quiz, onSubmitted }) => {
   const [answers, setAnswers] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -61,10 +85,10 @@ const QuizBlock = ({ quiz, onSubmitted }) => {
     try {
       const res = await api.post(`/quiz/${quiz.id}/submit/`, { answers });
       toast.success(
-        `Score: ${res.data.correct}/${res.data.total} • ${Math.round(res.data.score * 100)}% ${
-          res.data.passed ? "✅ Passed" : "❌ Not passed"
+        `Score: ${res.data.correct}/${res.data.total} • ${Math.round(res.data.score * 100)}% ${res.data.passed ? "✅ Passed" : "❌ Not passed"
         }`
       );
+      track("quiz_submit", { quiz: quiz.id, meta: res.data });
       onSubmitted?.(res.data);
     } catch (e) {
       console.error(e);
@@ -278,11 +302,11 @@ const CoursePlayer = () => {
                       disabled={row.locked}
                       onClick={async () => {
                         if (row.locked) return;
+                        track("quiz_open", { course: id, quiz: q.id });
                         await loadQuizDetail(q.id);
                       }}
-                      className={`w-full text-left px-3 py-2 rounded border ${
-                        row.locked ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white hover:bg-gray-50"
-                      }`}
+                      className={`w-full text-left px-3 py-2 rounded border ${row.locked ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white hover:bg-gray-50"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium">Quiz {i + 1}: {q.title}</span>
@@ -335,11 +359,10 @@ const CoursePlayer = () => {
                         {m.videos.map((v, vIdx) => (
                           <button
                             key={v.id}
-                            className={`w-full text-left text-sm px-2 py-1 rounded ${
-                              mIdx === active.moduleIndex && vIdx === active.videoIndex
+                            className={`w-full text-left text-sm px-2 py-1 rounded ${mIdx === active.moduleIndex && vIdx === active.videoIndex
                                 ? "bg-blue-100"
                                 : "hover:bg-gray-100"
-                            }`}
+                              }`}
                             onClick={() => setActive({ moduleIndex: mIdx, videoIndex: vIdx })}
                           >
                             ▶ {v.title}
@@ -369,16 +392,21 @@ const CoursePlayer = () => {
               {activeVideo ? (
                 <>
                   <h3 className="text-xl font-semibold mb-3">{activeVideo.title}</h3>
-                  <VideoPlayer url={activeVideo.url} title={activeVideo.title} />
+                  <VideoPlayer
+                    url={activeVideo.url}
+                    title={activeVideo.title}
+                    videoId={activeVideo.id}
+                    courseId={course.id}
+                    moduleId={activeModule.id}
+                  />
                   {activeModule?.videos?.length > 1 && (
                     <div className="flex gap-2 mt-4 flex-wrap">
                       {activeModule.videos.map((v, idx) => (
                         <button
                           key={v.id}
                           onClick={() => setActive((a) => ({ ...a, videoIndex: idx }))}
-                          className={`text-xs px-2 py-1 rounded border ${
-                            idx === active.videoIndex ? "bg-blue-600 text-white" : "bg-white hover:bg-gray-100"
-                          }`}
+                          className={`text-xs px-2 py-1 rounded border ${idx === active.videoIndex ? "bg-blue-600 text-white" : "bg-white hover:bg-gray-100"
+                            }`}
                         >
                           {idx + 1}
                         </button>

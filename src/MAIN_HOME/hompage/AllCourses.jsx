@@ -5,12 +5,13 @@ import Card from "./ui/Card";
 import Button from "./ui/Button";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { track, flush } from "../../utils/clickstream"; // flush imported
 
-const AllCourses = ({ logEvent }) => {
+const AllCourses = () => {
   const [courses, setCourses] = useState([]);
   const [enrolled, setEnrolled] = useState(new Set());
   const [loading, setLoading] = useState(true);
-  const [enrolling, setEnrolling] = useState(null); // course id while posting
+  const [enrolling, setEnrolling] = useState(null);
   const [err, setErr] = useState("");
   const navigate = useNavigate();
 
@@ -20,7 +21,7 @@ const AllCourses = ({ logEvent }) => {
       try {
         const [cRes, eRes] = await Promise.all([
           api.get("/courses/"),
-          api.get("/enrollments/").catch(() => ({ data: [] })), // if 401, treat as empty
+          api.get("/enrollments/").catch(() => ({ data: [] })),
         ]);
         if (!alive) return;
         setCourses(cRes.data || []);
@@ -42,12 +43,13 @@ const AllCourses = ({ logEvent }) => {
     setEnrolling(course.id);
     try {
       const res = await api.post(`/courses/${course.id}/enroll/`);
-      const enr = res.data?.enrollment;
       setEnrolled((prev) => new Set(prev).add(course.id));
       toast.success(`Enrolled in “${course.title}”`);
-      logEvent?.("course_enrolled", { courseId: course.id, courseTitle: course.title });
 
-      // Go straight to CoursePlayer for this course
+      // Track enroll event with valid backend event_type
+      await track("enroll", { course: course.id });
+      await flush(); // ensure it's sent before redirect
+
       navigate(`/course/${course.id}`);
     } catch (e) {
       console.error(e.response?.data || e.message);
@@ -84,17 +86,14 @@ const AllCourses = ({ logEvent }) => {
 
               {isEnrolled ? (
                 <Button
-                  className="w-[10%] px-6 py-2"
-                  onClick={() => {
-                    logEvent?.("course_continue", { courseId: course.id, courseTitle: course.title });
-                    navigate(`/course/${course.id}`);
-                  }}
+                  className="w-[9%] px-6 py-2"
+                  onClick={() => navigate(`/course/${course.id}`)}
                 >
                   Continue
                 </Button>
               ) : (
                 <Button
-                  className="w-[10%] px-6 py-2"
+                  className="w-[9%] px-6 py-2"
                   disabled={enrolling === course.id}
                   onClick={() => handleEnroll(course)}
                 >
@@ -110,4 +109,3 @@ const AllCourses = ({ logEvent }) => {
 };
 
 export default AllCourses;
-
